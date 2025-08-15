@@ -78,14 +78,25 @@ type TestCaseData struct {
 	HasError           bool
 	HasSkipped         bool
 	HasDetails         bool
-	HasProperties      bool
+	HasMetrics         bool
+	HasTestProperties  bool
 	FailureMessage     string
 	ErrorMessage       string
 	SkippedMessage     string
-	Properties         []PropertyData
+	Metrics            []MetricData
+	TestProperties     []PropertyData
 }
 
-// PropertyData represents a property for the template
+// MetricData represents a performance metric with baseline comparison
+type MetricData struct {
+	Name          string
+	CurrentValue  string
+	BaselineValue string
+	ChangePercent string
+	ChangeClass   string
+}
+
+// PropertyData represents a test property
 type PropertyData struct {
 	Name  string
 	Value string
@@ -299,34 +310,34 @@ func convertTestCase(testCase junitparser.Testcase, showRegressions bool) TestCa
 	changeMetric := ""
 	changeMetricClass := "neutral"
 
+	// Process properties into metrics and test properties
+	metrics, testProperties := processProperties(testCase.Properties)
+
 	if testCase.Properties != nil {
 		for _, prop := range *testCase.Properties {
 			switch prop.Name {
 			case "regression_type":
 				regressionText = formatRegressionText(prop.Value)
 				regressionType = regressionText // keep both same for now
-			case "avg_response_time_change_percent":
-				if val, err := strconv.ParseFloat(prop.Value, 64); err == nil {
+			case "regression_highlight":
+				metricProp := getMetricProp(&testCase, "regression_highlight")
+				if metricProp == nil {
+					continue
+				}
+				actualMetric := getMetricData(metrics, metricProp.Value)
+				if actualMetric == nil {
+					continue
+				}
+
+				if val, err := strconv.ParseFloat(metricProp.Value, 64); err == nil {
 					if val > 0 {
-						changeMetric = fmt.Sprintf("+%.1f%% avg time", val)
-						changeMetricClass = "negative"
+						changeMetric = fmt.Sprintf("+%.1f%% %s", val, metricProp.Name)
 					} else if val < 0 {
-						changeMetric = fmt.Sprintf("%.1f%% avg time", val)
-						changeMetricClass = "positive"
+						changeMetric = fmt.Sprintf("%.1f%% %s", val, metricProp.Name)
 					}
+					changeMetricClass = actualMetric.ChangeClass
 				}
 			}
-		}
-	}
-
-	// Convert properties
-	var properties []PropertyData
-	if testCase.Properties != nil {
-		for _, prop := range *testCase.Properties {
-			properties = append(properties, PropertyData{
-				Name:  prop.Name,
-				Value: prop.Value,
-			})
 		}
 	}
 
@@ -346,12 +357,104 @@ func convertTestCase(testCase junitparser.Testcase, showRegressions bool) TestCa
 		HasError:           testCase.Error != nil,
 		HasSkipped:         testCase.Skipped != nil,
 		HasDetails:         testCase.Properties != nil && len(*testCase.Properties) > 0,
-		HasProperties:      testCase.Properties != nil && len(*testCase.Properties) > 0,
+		HasMetrics:         len(metrics) > 0,
+		HasTestProperties:  len(testProperties) > 0,
 		FailureMessage:     getFailureMessage(testCase.Failure),
 		ErrorMessage:       getErrorMessage(testCase.Error),
 		SkippedMessage:     getSkippedMessage(testCase.Skipped),
-		Properties:         properties,
+		Metrics:            metrics,
+		TestProperties:     testProperties,
 	}
+}
+
+func getMetricProp(tc *junitparser.Testcase, name string) *junitparser.Property {
+	if tc.Properties == nil {
+		return nil
+	}
+	for _, v := range *tc.Properties {
+		if v.Name == name {
+			return &v
+		}
+	}
+	return nil
+}
+
+func getMetricData(md []MetricData, name string) *MetricData {
+	for _, v := range md {
+		if v.Name == name {
+			return &v
+		}
+	}
+	return nil
+}
+
+// processProperties separates properties into metrics and test properties
+func processProperties(properties *[]junitparser.Property) ([]MetricData, []PropertyData) {
+	if properties == nil {
+		return nil, nil
+	}
+
+	var metrics []MetricData
+	var testProperties []PropertyData
+	propertyMap := make(map[string]string)
+
+	// First pass: create a map of all properties
+	for _, prop := range *properties {
+		propertyMap[prop.Name] = prop.Value
+	}
+
+	// Second pass: identify metrics and separate test properties
+	processedMetrics := make(map[string]bool)
+	for _, prop := range *properties {
+		// Skip special properties that should be in test properties
+		if prop.Name == "regression_type" || prop.Name == "baseline_status" {
+			testProperties = append(testProperties, PropertyData{
+				Name:  prop.Name,
+				Value: prop.Value,
+			})
+			continue
+		}
+
+		// Skip change percent and baseline properties in this pass
+		if strings.HasSuffix(prop.Name, "_change_percent") || strings.HasPrefix(prop.Name, "baseline_") {
+			continue
+		}
+
+		// Check if this property has a baseline counterpart
+		baselineName := "baseline_" + prop.Name
+		changeName := prop.Name + "_change_percent"
+
+		if baselineValue, hasBaseline := propertyMap[baselineName]; hasBaseline && !processedMetrics[prop.Name] {
+			// This is a metric with baseline comparison
+			changePercent := ""
+			changeClass := "neutral"
+
+			if changeValue, hasChange := propertyMap[changeName]; hasChange {
+				changePercent = changeValue
+				if strings.HasPrefix(changeValue, "-") {
+					changeClass = "positive"
+				} else if changeValue != "0" && changeValue != "0.0" {
+					changeClass = "negative"
+				}
+			}
+
+			metrics = append(metrics, MetricData{
+				Name:          prop.Name,
+				CurrentValue:  prop.Value,
+				BaselineValue: baselineValue,
+				ChangePercent: changePercent,
+				ChangeClass:   changeClass,
+			})
+			processedMetrics[prop.Name] = true
+		} else if !processedMetrics[prop.Name] {
+			testProperties = append(testProperties, PropertyData{
+				Name:  prop.Name,
+				Value: prop.Value,
+			})
+		}
+	}
+
+	return metrics, testProperties
 }
 
 // Helper functions

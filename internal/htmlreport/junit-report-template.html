@@ -802,22 +802,9 @@
                   <div class="error-message">{{.SkippedMessage}}</div>
                 </div>
                 {{end}}
-                {{if .HasProperties}}
+                {{if or .HasMetrics .HasTestProperties}}
                 <div class="details-section">
-                  {{$currentProperties := .Properties}}
-                  {{$hasMetrics := false}}
-                  {{range .Properties}}
-                  {{if and (not (hasSuffix .Name "_change_percent")) (not (hasPrefix .Name "baseline_")) (not (eq .Name "regression_type")) (not (eq .Name "baseline_status"))}}
-                  {{$baselineName := printf "baseline_%s" .Name}}
-                  {{$hasBaseline := false}}
-                  {{range $currentProperties}}
-                    {{if eq .Name $baselineName}}{{$hasBaseline = true}}{{end}}
-                  {{end}}
-                  {{if $hasBaseline}}{{$hasMetrics = true}}{{end}}
-                  {{end}}
-                  {{end}}
-                  
-                  {{if $hasMetrics}}
+                  {{if .HasMetrics}}
                   <h4>Performance Comparison</h4>
                   <table class="comparison-table">
                     <thead>
@@ -829,50 +816,31 @@
                       </tr>
                     </thead>
                     <tbody>
-                      {{range .Properties}}
-                      {{if and (not (hasSuffix .Name "_change_percent")) (not (hasPrefix .Name "baseline_")) (not (eq .Name "regression_type")) (not (eq .Name "baseline_status"))}}
-                      {{$baselineName := printf "baseline_%s" .Name}}
-                      {{$changeName := printf "%s_change_percent" .Name}}
-                      {{$baselineValue := ""}}
-                      {{$changeValue := ""}}
-                      {{range $currentProperties}}
-                        {{if eq .Name $baselineName}}{{$baselineValue = .Value}}{{end}}
-                        {{if eq .Name $changeName}}{{$changeValue = .Value}}{{end}}
-                      {{end}}
-                      {{if ne $baselineValue ""}}
+                      {{range .Metrics}}
                       <tr>
                         <td class="metric-name">{{.Name}}</td>
-                        <td class="current-value">{{.Value}}</td>
-                        <td class="baseline-value">{{$baselineValue}}</td>
-                        <td class="change-value {{if and (ne $changeValue "") (hasPrefix $changeValue "-")}}positive{{else if and (ne $changeValue "") (not (hasPrefix $changeValue "-"))}}negative{{else}}neutral{{end}}">
-                          {{if ne $changeValue ""}}{{$changeValue}}%{{else}}-{{end}}
+                        <td class="current-value">{{.CurrentValue}}</td>
+                        <td class="baseline-value">{{.BaselineValue}}</td>
+                        <td class="change-value {{.ChangeClass}}">
+                          {{if .ChangePercent}}{{.ChangePercent}}%{{else}}-{{end}}
                         </td>
                       </tr>
-                      {{end}}
-                      {{end}}
                       {{end}}
                     </tbody>
                   </table>
                   {{end}}
                   
-                  <h4 {{if $hasMetrics}}style="margin-top: 20px;"{{end}}>Test Properties</h4>
+                  {{if .HasTestProperties}}
+                  <h4 {{if .HasMetrics}}style="margin-top: 20px;"{{end}}>Test Properties</h4>
                   <table class="comparison-table">
-                    {{range .Properties}}
-                    {{if and (not (hasSuffix .Name "_change_percent")) (not (hasPrefix .Name "baseline_"))}}
-                    {{$baselineName := printf "baseline_%s" .Name}}
-                    {{$hasBaseline := false}}
-                    {{range $currentProperties}}
-                      {{if eq .Name $baselineName}}{{$hasBaseline = true}}{{end}}
-                    {{end}}
-                    {{if not $hasBaseline}}
+                    {{range .TestProperties}}
                     <tr>
                       <td>{{.Name}}</td>
                       <td>{{.Value}}</td>
                     </tr>
                     {{end}}
-                    {{end}}
-                    {{end}}
                   </table>
+                  {{end}}
                 </div>
                 {{end}}
               </div>

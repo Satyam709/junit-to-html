@@ -1,3 +1,5 @@
 ./*.html
 generatedreports
 junitreports
+junitparser
+*html
