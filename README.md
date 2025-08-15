@@ -1,11 +1,10 @@
 # JUnit HTML Report Generator
 
-A generic template-based HTML report generator for JUnit XML test results, maintaining the same styling as the original kl.html report.
+A generic template-based HTML report generator for JUnit XML test results
 
 ## Features
 
 - **Generic Template**: Works with any JUnit XML format without requiring specific test suite modifications
-- **Professional Styling**: Maintains the same clean, GitHub-inspired design as the original report
 - **Interactive Features**: 
   - Filtering by test suite, status, and search
   - Expandable test details for failures/errors
@@ -17,7 +16,7 @@ A generic template-based HTML report generator for JUnit XML test results, maint
 
 ```
 ├── cmd/
-│   └── main.go                 # CLI tool entry point
+│   └── main.go                         # CLI tool entry point
 ├── internal/
 │   ├── htmlreport/
 │   │   ├── junit-report-template.html  # HTML template
@@ -123,15 +122,6 @@ options := htmlreport.ProcessOptions{
     ReportSource:    "Generated from XML file",
 }
 ```
-
-### Styling
-
-The template uses CSS variables and classes that can be easily modified:
-- Color scheme based on GitHub's design system
-- Responsive breakpoints for mobile/tablet
-- Status indicators with semantic colors
-- Professional typography with system fonts
-
 ## Examples
 
 ### Perfect Test Run
@@ -144,12 +134,6 @@ The template uses CSS variables and classes that can be easily modified:
 ./junit-reporter report_with_errors.xml error-results.html "Test Results with Issues"
 ```
 
-## Requirements
-
-- Go 1.19 or higher
-- JUnit XML files in standard format
-- The `junit-report-template.html` file must be in the same directory as the binary
-
 ## Troubleshooting
 
 1. **Template not found**: Ensure `junit-report-template.html` is in the same directory as the binary
@@ -161,5 +145,3 @@ The template uses CSS variables and classes that can be easily modified:
 - Support for multiple XML files in a single report
 - Configuration file support
 - Custom CSS themes
-- Export to other formats (PDF, etc.)
-- Integration with CI/CD pipelines
