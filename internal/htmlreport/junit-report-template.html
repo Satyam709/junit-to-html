@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{.ReportTitle}} - Test Report</title>
+    <style>
+      /* Reset and Base Styles */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.6;
+        color: #24292f;
+        background: #f6f8fa;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      /* Header */
+      .header {
+        background: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
+        color: white;
+        padding: 32px;
+        margin-bottom: 32px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(9, 105, 218, 0.12);
+      }
+
+      .header h1 {
+        font-size: 2.25rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .header .subtitle {
+        opacity: 0.9;
+        font-size: 1rem;
+        font-weight: 400;
+      }
+
+      /* Controls */
+      .controls {
+        background: white;
+        border: 1px solid #d0d7de;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 24px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .filter-group label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #656d76;
+      }
+
+      .filter-select,
+      .search-input {
+        padding: 6px 12px;
+        border: 1px solid #d0d7de;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        background: white;
+      }
+
+      .search-input {
+        width: 240px;
+      }
+
+      .filter-badges {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+      }
+
+      .filter-badge {
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+      }
+
+      .filter-badge.active {
+        border-color: #0969da;
+        background: #dbeafe;
+        color: #0969da;
+      }
+      .filter-badge.failed {
+        background: #ffeef0;
+        color: #cf222e;
+      }
+      .filter-badge.passed {
+        background: #dafbe1;
+        color: #1a7f37;
+      }
+      .filter-badge.error {
+        background: #fff8c5;
+        color: #9a6700;
+      }
+      .filter-badge.skipped {
+        background: #eaeef2;
+        color: #656d76;
+      }
+
+      /* Executive Summary */
+      .executive-summary {
+        background: white;
+        border: 1px solid #d0d7de;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .summary-card {
+        background: #f6f8fa;
+        padding: 20px;
+        border-radius: 8px;
+        text-align: center;
+        border-left: 4px solid #d0d7de;
+      }
+
+      .summary-card.success {
+        border-left-color: #1a7f37;
+      }
+      .summary-card.warning {
+        border-left-color: #bf8700;
+      }
+      .summary-card.danger {
+        border-left-color: #cf222e;
+      }
+      .summary-card.info {
+        border-left-color: #0969da;
+      }
+
+      .summary-card .number {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .summary-card .label {
+        color: #656d76;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      /* Status Indicators */
+      .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+      }
+
+      .status-indicator.passed {
+        background: #dafbe1;
+        color: #1a7f37;
+      }
+      .status-indicator.failed {
+        background: #ffeef0;
+        color: #cf222e;
+      }
+      .status-indicator.error {
+        background: #fff8c5;
+        color: #9a6700;
+      }
+      .status-indicator.skipped {
+        background: #eaeef2;
+        color: #656d76;
+      }
+
+      .status-indicator::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      /* Regression Indicators */
+      .regression-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+      }
+
+      .regression-indicator.none {
+        background: #eaeef2;
+        color: #656d76;
+      }
+      .regression-indicator.functional {
+        background: #ffeef0;
+        color: #cf222e;
+      }
+      .regression-indicator.performance {
+        background: #fff8c5;
+        color: #9a6700;
+      }
+      .regression-indicator.schema {
+        background: #ffebe9;
+        color: #d1242f;
+      }
+      .regression-indicator.improved {
+        background: #dafbe1;
+        color: #1a7f37;
+      }
+      .regression-indicator.regression {
+        background: #ffeef0;
+        color: #cf222e;
+      }
+      .regression-indicator.performance_improvement {
+        background: #dafbe1;
+        color: #1a7f37;
+      }
+      .regression-indicator.performance_regression {
+        background: #fff8c5;
+        color: #9a6700;
+      }
+      .regression-indicator.new_test {
+        background: #dbeafe;
+        color: #0969da;
+      }
+
+      /* Test Suite */
+      .test-suite {
+        background: white;
+        border: 1px solid #d0d7de;
+        border-radius: 12px;
+        margin-bottom: 24px;
+        overflow: hidden;
+      }
+
+      .test-suite-header {
+        background: #f6f8fa;
+        padding: 20px 24px;
+        border-bottom: 1px solid #d0d7de;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .test-suite-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .suite-stats {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+      }
+
+      .suite-stat {
+        font-size: 0.875rem;
+        color: #656d76;
+      }
+
+      .suite-stat strong {
+        color: #24292f;
+        font-weight: 600;
+      }
+
+      /* Test Cases Table */
+      .test-cases-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .test-case-row {
+        border-bottom: 1px solid #d0d7de;
+        transition: background-color 0.15s ease;
+      }
+
+      .test-case-row:hover {
+        background: #f6f8fa;
+      }
+      .test-case-row:last-child {
+        border-bottom: none;
+      }
+      .test-case-row.hidden {
+        display: none;
+      }
+
+      .test-case-row.priority {
+        background: #fff8f0;
+        border-left: 3px solid #fb8500;
+      }
+
+      .test-case-cell {
+        padding: 12px 16px;
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      .test-case-cell:first-child {
+        padding-left: 24px;
+      }
+      .test-case-cell:last-child {
+        padding-right: 24px;
+      }
+
+      .test-name {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #0969da;
+        cursor: pointer;
+        max-width: 400px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .test-name:hover {
+        text-decoration: underline;
+      }
+
+      .test-endpoint {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.75rem;
+        color: #656d76;
+        background: #f6f8fa;
+        padding: 2px 6px;
+        border-radius: 4px;
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .test-duration {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.875rem;
+        color: #656d76;
+      }
+
+      .change-metric {
+        font-size: 0.75rem;
+        font-weight: 500;
+      }
+
+      .change-metric.positive {
+        color: #1a7f37;
+      }
+      .change-metric.negative {
+        color: #cf222e;
+      }
+      .change-metric.neutral {
+        color: #656d76;
+      }
+
+      /* Expandable Details */
+      .test-details {
+        display: none;
+        background: #f6f8fa;
+        border-top: 1px solid #d0d7de;
+      }
+
+      .test-details.expanded {
+        display: table-row;
+      }
+
+      .test-details-content {
+        padding: 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+
+      .details-section {
+        background: white;
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid #d0d7de;
+      }
+
+      .details-section h4 {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #24292f;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .error-message {
+        background: #f6f8fa;
+        border: 1px solid #d0d7de;
+        border-radius: 6px;
+        padding: 12px;
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.75rem;
+        white-space: pre-wrap;
+        overflow-x: auto;
+        color: #24292f;
+      }
+
+      .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+      }
+
+      .comparison-table th,
+      .comparison-table td {
+        padding: 8px 12px;
+        text-align: left;
+        border-bottom: 1px solid #d0d7de;
+      }
+
+      .comparison-table th {
+        background: #f6f8fa;
+        font-weight: 600;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #656d76;
+      }
+
+      .comparison-table .metric-name {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.75rem;
+        color: #0969da;
+        font-weight: 500;
+      }
+
+      .comparison-table .current-value {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #24292f;
+      }
+
+      .comparison-table .baseline-value {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.75rem;
+        color: #656d76;
+      }
+
+      .comparison-table .change-value {
+        font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+          monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      .comparison-table .change-value.positive {
+        color: #1a7f37;
+      }
+
+      .comparison-table .change-value.negative {
+        color: #cf222e;
+      }
+
+      .comparison-table .change-value.neutral {
+        color: #656d76;
+      }
+
+      /* Expand Button */
+      .expand-button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px;
+        color: #656d76;
+        transition: color 0.15s ease;
+      }
+
+      .expand-button:hover {
+        color: #0969da;
+      }
+
+      .expand-icon {
+        font-size: 0.875rem;
+        transition: transform 0.15s ease;
+      }
+
+      .expand-icon.expanded {
+        transform: rotate(90deg);
+      }
+
+      /* Statistics Bar */
+      .stats-bar {
+        background: white;
+        border: 1px solid #d0d7de;
+        border-radius: 12px;
+        padding: 16px 24px;
+        margin-bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .stats-section {
+        text-align: center;
+      }
+
+      .stats-number {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #24292f;
+      }
+
+      .stats-label {
+        font-size: 0.75rem;
+        color: #656d76;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 4px;
+      }
+
+      footer {
+        text-align: center;
+        margin-top: 48px;
+        padding: 24px;
+        color: #656d76;
+        border-top: 1px solid #d0d7de;
+        background: white;
+        border-radius: 12px;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .container {
+          padding: 16px;
+        }
+        .controls {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .filter-badges {
+          margin-left: 0;
+          margin-top: 12px;
+        }
+        .test-details-content {
+          grid-template-columns: 1fr;
+        }
+        .test-suite-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 12px;
+        }
+        .test-name,
+        .test-endpoint {
+          max-width: 200px;
+        }
+      }
+
+      /* Loading States */
+      .loading {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+
+      /* Utilities */
+      .hidden {
+        display: none !important;
+      }
+      .text-muted {
+        color: #656d76;
+      }
+      .text-success {
+        color: #1a7f37;
+      }
+      .text-danger {
+        color: #cf222e;
+      }
+      .text-warning {
+        color: #bf8700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="header">
+        <h1>{{.ReportTitle}}</h1>
+        <div class="subtitle">
+          {{.ReportSubtitle}}
+        </div>
+      </div>
+
+      <!-- Executive Summary -->
+      <div class="executive-summary">
+        <h2 style="margin-bottom: 20px; font-size: 1.25rem; font-weight: 600">
+          Executive Summary
+        </h2>
+
+        <div class="summary-grid">
+          <div class="summary-card {{.PassRateCardClass}}">
+            <div class="number">{{.TotalPassed}}/{{.TotalTests}}</div>
+            <div class="label">Tests Passed</div>
+          </div>
+          <div class="summary-card {{.PassRateCardClass}}">
+            <div class="number">{{.PassRatePercent}}%</div>
+            <div class="label">Pass Rate</div>
+          </div>
+          <div class="summary-card info">
+            <div class="number">{{.TotalDuration}}</div>
+            <div class="label">Duration</div>
+          </div>
+          {{if .ShowRegressions}}
+          <div class="summary-card {{.RegressionCardClass}}">
+            <div class="number">{{.TotalRegressions}}</div>
+            <div class="label">Regressions</div>
+          </div>
+          {{end}}
+        </div>
+
+        {{if .ShowTestSuiteStats}}
+        <div class="stats-bar">
+          {{range .SuiteStats}}
+          <div class="stats-section">
+            <div class="stats-number {{.StatusClass}}">{{.Passed}}/{{.Total}}</div>
+            <div class="stats-label">{{.Name}}</div>
+          </div>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="filter-group">
+          <label for="suite-filter">Test Suite:</label>
+          <select id="suite-filter" class="filter-select">
+            <option value="all">All Suites</option>
+            {{range .TestSuites}}
+            <option value="{{.SafeName}}">{{.DisplayName}}</option>
+            {{end}}
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="status-filter">Status:</label>
+          <select id="status-filter" class="filter-select">
+            <option value="all">All Status</option>
+            <option value="failed">Failed</option>
+            <option value="error">Error</option>
+            <option value="passed">Passed</option>
+            <option value="skipped">Skipped</option>
+          </select>
+        </div>
+
+        <!-- generate regression types from report itself -->
+        {{if .ShowRegressionFilter}}
+        <div class="filter-group">
+          <label for="regression-filter">Regression:</label>
+          <select id="regression-filter" class="filter-select">
+            <option value="all">All Types</option>
+            {{range .AllRegressionTypes}}
+            <option value={{.}}>{{.}}</option>
+            {{end}}
+          </select>
+        </div>
+        {{end}}
+
+        <div class="filter-group">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Search test names..."
+          />
+        </div>
+
+        <div class="filter-badges">
+          <div class="filter-badge failed" data-filter="failed">{{.FailedCount}} Failed</div>
+          <div class="filter-badge error" data-filter="error">{{.ErrorCount}} Errors</div>
+          <div class="filter-badge passed" data-filter="passed">{{.TotalPassed}} Passed</div>
+          <div class="filter-badge skipped" data-filter="skipped">{{.SkippedCount}} Skipped</div>
+        </div>
+      </div>
+
+      <!-- Test Suites -->
+      {{range .TestSuites}}
+      <div class="test-suite" data-suite="{{.SafeName}}">
+        <div class="test-suite-header">
+          <div class="test-suite-title">
+            <span>{{.DisplayName}}</span>
+            <span class="status-indicator {{.OverallStatus}}">{{.StatusText}}</span>
+          </div>
+          <div class="suite-stats">
+            <span class="suite-stat">Duration: <strong>{{.Duration}}</strong></span>
+            <span class="suite-stat">Pass Rate: <strong>{{.PassRate}}%</strong></span>
+            {{if .ShowRegressions}}
+            <span class="suite-stat">Regressions: <strong>{{.Regressions}}</strong></span>
+            {{end}}
+          </div>
+        </div>
+
+        <table class="test-cases-table">
+          {{$suiteName := .SafeName}}
+          {{range .TestCases}}
+          <tr
+            class="test-case-row {{.PriorityClass}}"
+            data-status="{{.Status}}"
+            data-regression="{{.RegressionType}}"
+            data-suite="{{$suiteName}}"
+          >
+            <td class="test-case-cell">
+              <div class="test-name" onclick="toggleTestDetails(this)">
+                {{.Name}}
+              </div>
+              {{if .Endpoint}}
+              <div class="test-endpoint">
+                {{.Endpoint}}
+              </div>
+              {{end}}
+            </td>
+            <td class="test-case-cell">
+              <span class="status-indicator {{.Status}}">{{.StatusText}}</span>
+            </td>
+            <td class="test-case-cell">
+              <span class="test-duration">{{.Duration}}</span>
+            </td>
+            <td class="test-case-cell">
+              {{if .ShowRegressionInfo}}
+              <span class="regression-indicator {{.RegressionType}}">{{.RegressionText}}</span>
+              {{if .ChangeMetric}}
+              <div class="change-metric {{.ChangeMetricClass}}">{{.ChangeMetric}}</div>
+              {{end}}
+              {{else}}
+              <span class="text-muted">-</span>
+              {{end}}
+            </td>
+            <td class="test-case-cell">
+              {{if or .HasFailure .HasError .HasSkipped .HasDetails}}
+              <button class="expand-button" onclick="toggleTestDetails(this)">
+                <span class="expand-icon">▶</span>
+              </button>
+              {{end}}
+            </td>
+          </tr>
+          {{if or .HasFailure .HasError .HasSkipped .HasDetails}}
+          <tr class="test-details">
+            <td colspan="5">
+              <div class="test-details-content">
+                {{if .HasFailure}}
+                <div class="details-section">
+                  <h4>Failure Details</h4>
+                  <div class="error-message">{{.FailureMessage}}</div>
+                </div>
+                {{end}}
+                {{if .HasError}}
+                <div class="details-section">
+                  <h4>Error Details</h4>
+                  <div class="error-message">{{.ErrorMessage}}</div>
+                </div>
+                {{end}}
+                {{if .HasSkipped}}
+                <div class="details-section">
+                  <h4>Skipped Details</h4>
+                  <div class="error-message">{{.SkippedMessage}}</div>
+                </div>
+                {{end}}
+                {{if .HasProperties}}
+                <div class="details-section">
+                  {{$currentProperties := .Properties}}
+                  {{$hasMetrics := false}}
+                  {{range .Properties}}
+                  {{if and (not (hasSuffix .Name "_change_percent")) (not (hasPrefix .Name "baseline_")) (not (eq .Name "regression_type")) (not (eq .Name "baseline_status"))}}
+                  {{$baselineName := printf "baseline_%s" .Name}}
+                  {{$hasBaseline := false}}
+                  {{range $currentProperties}}
+                    {{if eq .Name $baselineName}}{{$hasBaseline = true}}{{end}}
+                  {{end}}
+                  {{if $hasBaseline}}{{$hasMetrics = true}}{{end}}
+                  {{end}}
+                  {{end}}
+                  
+                  {{if $hasMetrics}}
+                  <h4>Performance Comparison</h4>
+                  <table class="comparison-table">
+                    <thead>
+                      <tr>
+                        <th>Metric</th>
+                        <th>Current</th>
+                        <th>Baseline</th>
+                        <th>Change</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {{range .Properties}}
+                      {{if and (not (hasSuffix .Name "_change_percent")) (not (hasPrefix .Name "baseline_")) (not (eq .Name "regression_type")) (not (eq .Name "baseline_status"))}}
+                      {{$baselineName := printf "baseline_%s" .Name}}
+                      {{$changeName := printf "%s_change_percent" .Name}}
+                      {{$baselineValue := ""}}
+                      {{$changeValue := ""}}
+                      {{range $currentProperties}}
+                        {{if eq .Name $baselineName}}{{$baselineValue = .Value}}{{end}}
+                        {{if eq .Name $changeName}}{{$changeValue = .Value}}{{end}}
+                      {{end}}
+                      {{if ne $baselineValue ""}}
+                      <tr>
+                        <td class="metric-name">{{.Name}}</td>
+                        <td class="current-value">{{.Value}}</td>
+                        <td class="baseline-value">{{$baselineValue}}</td>
+                        <td class="change-value {{if and (ne $changeValue "") (hasPrefix $changeValue "-")}}positive{{else if and (ne $changeValue "") (not (hasPrefix $changeValue "-"))}}negative{{else}}neutral{{end}}">
+                          {{if ne $changeValue ""}}{{$changeValue}}%{{else}}-{{end}}
+                        </td>
+                      </tr>
+                      {{end}}
+                      {{end}}
+                      {{end}}
+                    </tbody>
+                  </table>
+                  {{end}}
+                  
+                  <h4 {{if $hasMetrics}}style="margin-top: 20px;"{{end}}>Test Properties</h4>
+                  <table class="comparison-table">
+                    {{range .Properties}}
+                    {{if and (not (hasSuffix .Name "_change_percent")) (not (hasPrefix .Name "baseline_"))}}
+                    {{$baselineName := printf "baseline_%s" .Name}}
+                    {{$hasBaseline := false}}
+                    {{range $currentProperties}}
+                      {{if eq .Name $baselineName}}{{$hasBaseline = true}}{{end}}
+                    {{end}}
+                    {{if not $hasBaseline}}
+                    <tr>
+                      <td>{{.Name}}</td>
+                      <td>{{.Value}}</td>
+                    </tr>
+                    {{end}}
+                    {{end}}
+                    {{end}}
+                  </table>
+                </div>
+                {{end}}
+              </div>
+            </td>
+          </tr>
+          {{end}}
+          {{end}}
+        </table>
+      </div>
+      {{end}}
+
+      <!-- Footer -->
+      <footer>
+        <p style="margin-bottom: 8px">
+          Report generated on <strong>{{.GeneratedTime}}</strong>
+        </p>
+        {{if .ReportFooter}}
+        <p style="margin-bottom: 8px">
+          {{.ReportFooter}}
+        </p>
+        {{end}}
+        <p>
+          {{.ReportSource}}
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      // Filter functionality
+      const suiteFilter = document.getElementById("suite-filter");
+      const statusFilter = document.getElementById("status-filter");
+      const regressionFilter = document.getElementById("regression-filter");
+      const searchInput = document.getElementById("search-input");
+      const filterBadges = document.querySelectorAll(
+        ".filter-badge[data-filter]"
+      );
+
+      function applyFilters() {
+        const suiteValue = suiteFilter.value;
+        const statusValue = statusFilter.value;
+        const regressionValue = regressionFilter ? regressionFilter.value : "all";
+        const searchValue = searchInput.value.toLowerCase();
+
+        document
+          .querySelectorAll(".test-case-row[data-status]")
+          .forEach((row) => {
+            const suite = row.getAttribute("data-suite");
+            const status = row.getAttribute("data-status");
+            const regression = row.getAttribute("data-regression") || "none";
+            const testName = row
+              .querySelector(".test-name")
+              .textContent.toLowerCase();
+
+            let show = true;
+
+            if (suiteValue !== "all" && suite !== suiteValue) show = false;
+            if (statusValue !== "all" && status !== statusValue) show = false;
+            if (!String(regressionValue).includes("all") && regression !== regressionValue)
+              show = false;
+            if (searchValue && !testName.includes(searchValue)) show = false;
+
+            row.classList.toggle("hidden", !show);
+
+            // Hide details if row is hidden
+            const details = row.nextElementSibling;
+            if (
+              details &&
+              details.classList.contains("test-details") &&
+              !show
+            ) {
+              details.classList.add("hidden");
+            }
+            else{
+              details.classList.remove("hidden");
+            }
+          });
+
+        // Hide empty test suites
+        document.querySelectorAll(".test-suite").forEach((suite) => {
+          const visibleRows = suite.querySelectorAll(
+            ".test-case-row[data-status]:not(.hidden)"
+          );
+          suite.style.display = visibleRows.length > 0 ? "block" : "none";
+        });
+      }
+
+      // Event listeners
+      suiteFilter.addEventListener("change", applyFilters);
+      statusFilter.addEventListener("change", applyFilters);
+      if (regressionFilter) {
+        regressionFilter.addEventListener("change", applyFilters);
+      }
+      searchInput.addEventListener("input", applyFilters);
+
+      // Filter badge clicks
+      filterBadges.forEach((badge) => {
+        badge.addEventListener("click", () => {
+          const filter = badge.getAttribute("data-filter");
+          statusFilter.value = filter;
+          applyFilters();
+
+          // Update active badge
+          filterBadges.forEach((b) => b.classList.remove("active"));
+          badge.classList.add("active");
+        });
+      });
+
+      // Toggle test details
+      function toggleTestDetails(element) {
+        const row = element.closest(".test-case-row");
+        const details = row.nextElementSibling;
+        const icon = row.querySelector(".expand-icon");
+
+        if (details && details.classList.contains("test-details")) {
+          details.classList.toggle("expanded");
+          if (icon) {
+            icon.classList.toggle("expanded");
+          }
+        }
+      }
+
+      // Auto-expand failed/error tests on load
+      document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".test-case-row.priority").forEach((row) => {
+          const details = row.nextElementSibling;
+          const icon = row.querySelector(".expand-icon");
+          if (details && details.classList.contains("test-details")) {
+            details.classList.add("expanded");
+            if (icon) {
+              icon.classList.add("expanded");
+            }
+          }
+        });
+      });
+
+      // Reset filters
+      function resetFilters() {
+        suiteFilter.value = "all";
+        statusFilter.value = "all";
+        if (regressionFilter) {
+          regressionFilter.value = "all";
+        }
+        searchInput.value = "";
+        filterBadges.forEach((b) => b.classList.remove("active"));
+        applyFilters();
+      }
+    </script>
+  </body>
+</html>
