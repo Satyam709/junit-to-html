@@ -329,11 +329,11 @@ func convertTestCase(testCase junitparser.Testcase, showRegressions bool) TestCa
 					continue
 				}
 
-				if val, err := strconv.ParseFloat(metricProp.Value, 64); err == nil {
+				if val, err := strconv.ParseFloat(actualMetric.ChangePercent, 64); err == nil {
 					if val > 0 {
-						changeMetric = fmt.Sprintf("+%.1f%% %s", val, metricProp.Name)
+						changeMetric = fmt.Sprintf("+%.1f%% %s", val, actualMetric.Name)
 					} else if val < 0 {
-						changeMetric = fmt.Sprintf("%.1f%% %s", val, metricProp.Name)
+						changeMetric = fmt.Sprintf("%.1f%% %s", val, actualMetric.Name)
 					}
 					changeMetricClass = actualMetric.ChangeClass
 				}
